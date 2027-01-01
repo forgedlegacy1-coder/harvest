@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Harvest: Calorie and Macro Tracker</title>
+<meta name="description" content="Track calories, protein, carbs and fat with a daily target from your body stats. Free, and your data stays on your device.">
+<meta name="theme-color" content="#1E2A1A"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Karla:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1E2A1A;--bg-deep:#141C11;--card:#FAF6EC;--card-dim:#F0EADA;
+  --ink:#23301F;--ink-soft:#5B6653;--cream:#FAF6EC;
+  --coral:#E8703A;--coral-d:#C6572A;--gold:#D9A441;--sage:#7FA37A;--clay:#C97064;
+  --line:rgba(250,246,236,0.12);--r:20px;
+  --log-bg:#0D1209;--log-border:#1E2A1A;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;background:var(--bg);font-family:'Karla',sans-serif;color:var(--cream);-webkit-font-smoothing:antialiased;}
+h1,h2,h3,.serif{font-family:'Fraunces',serif;}
+#app{max-width:460px;margin:0 auto;min-height:100dvh;background:var(--bg);position:relative;display:flex;flex-direction:column;}
+
+/* ── TOP BAR ──────────────────── */
+.topbar{padding:18px 18px 8px;display:flex;align-items:center;justify-content:space-between;}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-mark{width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 30% 30%,var(--gold),var(--coral) 70%);display:flex;align-items:center;justify-content:center;font-size:15px;}
+.brand-name{font-family:'Fraunces',serif;font-size:19px;font-weight:600;}
+.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--sage);}
+.tbr{display:flex;gap:8px;align-items:center;}
+.icon-btn{background:rgba(250,246,236,0.08);border:1px solid var(--line);color:var(--cream);width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;position:relative;}
+.log-badge{position:absolute;top:-5px;right:-5px;background:var(--coral);color:var(--cream);font-size:9px;font-weight:800;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 3px;}
+
+/* ── VIEWS ────────────────────── */
+.view{padding:6px 18px 100px;display:none;}
+.view.active{display:block;}
+
+/* ── RING ─────────────────────── */
+.ring-wrap{display:flex;flex-direction:column;align-items:center;margin:14px 0 6px;}
+.ring-caption{font-size:13px;color:var(--sage);margin-top:12px;text-align:center;line-height:1.5;}
+.ring-caption b{color:var(--cream);}
+.kcal-big{font-family:'Fraunces',serif;font-size:42px;font-weight:600;fill:var(--cream);}
+.kcal-lbl{font-family:'Karla',sans-serif;font-size:11px;letter-spacing:1px;text-transform:uppercase;fill:var(--sage);}
+
+/* ── MACRO ROW ────────────────── */
+.macro-row{display:flex;gap:8px;margin-top:14px;}
+.macro-chip{flex:1;background:rgba(250,246,236,0.06);border:1px solid var(--line);border-radius:14px;padding:11px 8px;text-align:center;}
+.macro-chip .dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;}
+.macro-chip .mv{font-family:'Fraunces',serif;font-size:17px;font-weight:600;display:block;margin-top:3px;}
+.macro-chip .ml{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:rgba(250,246,236,0.5);}
+
+/* ── SECTION TITLE ────────────── */
+.st{font-family:'Fraunces',serif;font-size:15px;font-weight:600;margin:22px 0 10px 2px;color:var(--cream);display:flex;align-items:center;justify-content:space-between;}
+.st .tag{font-size:9px;background:var(--coral);color:var(--cream);padding:3px 8px;border-radius:20px;letter-spacing:0.5px;text-transform:uppercase;font-family:'Karla',sans-serif;}
+
+/* ── CARD ─────────────────────── */
+.card{background:var(--card);color:var(--ink);border-radius:var(--r);padding:18px;}
+.card h3{margin:0 0 3px;}
+.card .sub{margin:0 0 12px;color:var(--ink-soft);font-size:13px;line-height:1.5;}
+
+/* ── LOG ITEM ─────────────────── */
+.log-item{display:flex;align-items:center;justify-content:space-between;padding:11px 2px;border-bottom:1px solid rgba(35,48,31,0.08);}
+.log-item:last-child{border-bottom:none;}
+.log-item .n{font-weight:700;font-size:13px;}
+.log-item .m{font-size:11px;color:var(--ink-soft);}
+.log-item .k{font-family:'Fraunces',serif;font-weight:600;font-size:14px;}
+.log-item button{background:none;border:none;color:var(--clay);font-size:16px;cursor:pointer;padding:0 0 0 8px;}
+.empty{text-align:center;padding:22px 10px;color:var(--ink-soft);font-size:13px;}
+
+/* ── BUTTONS ──────────────────── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:13px;padding:13px 16px;font-family:'Karla',sans-serif;font-weight:700;font-size:14px;cursor:pointer;width:100%;}
+.btn-primary{background:var(--coral);color:var(--cream);}
+.btn-primary:active{background:var(--coral-d);}
+.btn-ghost{background:rgba(35,48,31,0.07);color:var(--ink);}
+.btn-gold{background:var(--gold);color:var(--ink);}
+.btn-row{display:flex;gap:8px;margin-top:12px;}
+.btn-sm{padding:9px 14px;font-size:12px;width:auto;}
+
+/* ── GRID ─────────────────────── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;}
+.qfood{background:rgba(35,48,31,0.05);border:1px solid rgba(35,48,31,0.09);border-radius:13px;padding:11px;cursor:pointer;text-align:left;}
+.qfood .qn{font-weight:700;font-size:12px;}
+.qfood .qk{font-size:10px;color:var(--ink-soft);margin-top:2px;}
+
+/* ── FORM ─────────────────────── */
+input,select{width:100%;padding:11px 13px;border-radius:11px;border:1px solid rgba(35,48,31,0.15);font-family:'Karla',sans-serif;font-size:14px;margin-bottom:9px;background:#fff;color:var(--ink);}
+label{font-size:11px;font-weight:700;color:var(--ink-soft);display:block;margin-bottom:5px;margin-top:2px;}
+
+/* ── COACH ────────────────────── */
+.coach-bubble{background:var(--card);color:var(--ink);border-radius:var(--r);padding:16px;margin-top:14px;}
+.cav{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--sage),var(--gold));display:inline-flex;align-items:center;justify-content:center;margin-bottom:8px;font-size:14px;}
+.chat-msg{border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;}
+.chat-msg b{font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--ink-soft);display:block;margin-bottom:3px;}
+.chat-user{background:rgba(35,48,31,0.07);}
+.chat-ai{background:rgba(217,164,65,0.13);}
+
+/* ── LOCK ─────────────────────── */
+.lock-wrap{position:relative;}
+.locked{filter:blur(3px);pointer-events:none;user-select:none;}
+.lock-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:20px;}
+.badge-prem{background:var(--gold);color:var(--ink);font-size:9px;font-weight:800;padding:4px 10px;border-radius:20px;letter-spacing:0.5px;text-transform:uppercase;}
+
+/* ── PLAN CHECKLIST ───────────── */
+.plan-section-lbl{font-weight:800;font-size:12px;margin:12px 0 5px;color:var(--ink);}
+.check-item{display:flex;align-items:flex-start;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(35,48,31,0.07);cursor:pointer;}
+.check-item:last-child{border-bottom:none;}
+.check-item input[type=checkbox]{width:17px;height:17px;margin-top:2px;flex-shrink:0;accent-color:var(--coral);}
+.check-item.done .ci-name{text-decoration:line-through;color:var(--ink-soft);}
+.ci-name{font-weight:700;font-size:13px;}
+.ci-meta{font-size:11px;color:var(--ink-soft);}
+.streak-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.streak-num{font-family:'Fraunces',serif;font-size:28px;font-weight:700;color:var(--coral);}
+.streak-lbl{font-size:12px;color:var(--ink-soft);}
+
+/* ── BOTTOM NAV ───────────────── */
+.bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;background:rgba(20,28,17,0.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding:8px 8px calc(8px + env(safe-area-inset-bottom));}
+.navbtn{flex:1;background:none;border:none;color:rgba(250,246,236,0.45);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9px;letter-spacing:0.4px;padding:5px 0;cursor:pointer;}
+.navbtn .ic{font-size:18px;}
+.navbtn.active{color:var(--cream);}
+.navbtn.active .ic{color:var(--gold);}
+
+/* ── MODAL ────────────────────── */
+.modal-back{position:fixed;inset:0;background:rgba(10,15,8,0.72);display:none;align-items:flex-end;justify-content:center;z-index:60;}
+.modal-back.open{display:flex;}
+.modal{background:var(--card);color:var(--ink);width:100%;max-width:460px;border-radius:24px 24px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto;position:relative;}
+.modal .cx{position:absolute;top:16px;right:16px;background:rgba(35,48,31,0.08);border:none;width:30px;height:30px;border-radius:50%;font-size:13px;cursor:pointer;}
+.plan-card{border:2px solid rgba(35,48,31,0.1);border-radius:16px;padding:14px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+.plan-card.sel{border-color:var(--coral);background:rgba(232,112,58,0.06);}
+.price{font-family:'Fraunces',serif;font-size:21px;font-weight:700;}
+
+/* ── TOAST ────────────────────── */
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#1a2417;color:var(--cream);padding:11px 16px;border-radius:13px;font-size:13px;z-index:100;opacity:0;transition:opacity .25s;pointer-events:none;max-width:380px;text-align:center;border:1px solid var(--line);}
+.toast.show{opacity:1;}
+
+/* ── LOG PANEL ────────────────── */
+#logPanel{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;height:72vh;background:var(--log-bg);border-radius:20px 20px 0 0;border-top:1px solid #2a3a25;z-index:70;display:flex;flex-direction:column;transition:transform .3s ease;transform:translate(-50%,100%);}
+#logPanel.open{transform:translate(-50%,0);}
+.lp-head{padding:12px 16px;border-bottom:1px solid #1e2a1a;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.lp-head h3{margin:0;font-size:14px;color:#a8d4a0;font-family:'Karla',sans-serif;font-weight:800;letter-spacing:0.3px;}
+.lp-head .lp-btns{display:flex;gap:6px;}
+.lp-btn{background:#1a2417;border:1px solid #2a3a25;color:#7a9f75;font-size:11px;font-family:'Karla',sans-serif;font-weight:700;padding:5px 10px;border-radius:8px;cursor:pointer;}
+.lp-entries{flex:1;overflow-y:auto;padding:8px;}
+.lp-entry{padding:8px 10px;border-radius:10px;margin-bottom:5px;cursor:pointer;border:1px solid transparent;}
+.lp-entry:hover{border-color:#2a3a25;}
+.lp-row{display:flex;align-items:center;gap:8px;}
+.lp-type{font-size:9px;font-weight:800;letter-spacing:0.5px;padding:2px 7px;border-radius:6px;text-transform:uppercase;flex-shrink:0;}
+.t-req{background:#1a2840;color:#5b9bd5;}
+.t-res{background:#1a2a1e;color:#5bbf78;}
+.t-err{background:#2a1a1a;color:#d55b5b;}
+.t-parse{background:#2a2a1a;color:#d5b55b;}
+.t-store{background:#1e1e2a;color:#8b8bd5;}
+.t-app{background:#1e2a25;color:#7a9f8b;}
+.lp-lbl{font-size:12px;color:#c8d4c0;font-weight:600;flex:1;}
+.lp-time{font-size:10px;color:#4a5a47;flex-shrink:0;}
+.lp-detail{display:none;margin-top:7px;padding:8px;background:#0a0f09;border-radius:8px;font-size:10px;font-family:'Courier New',monospace;color:#8aaa84;line-height:1.6;white-space:pre-wrap;word-break:break-all;max-height:160px;overflow-y:auto;}
+.lp-entry.xp .lp-detail{display:block;}
+.lp-empty{text-align:center;color:#3a4a37;font-size:13px;padding:40px 20px;}
+
+::-webkit-scrollbar{display:none;}
+body:not(.has-ai) .ai-only{display:none!important}body.has-ai .no-ai{display:none}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">🌿</div>
+    <div>
+      <div class="eyebrow" id="dateLabel">Today</div>
+      <div class="brand-name">Harvest</div>
+    </div>
+  </div>
+  <div class="tbr">
+    <button class="icon-btn" style="display:none" id="logToggleBtn" onclick="toggleLogPanel()" title="Backend Logs">
+      📊
+      <span class="log-badge" id="logBadge" style="display:none;">0</span>
+    </button>
+    <button class="icon-btn ai-only" onclick="openModal('upgradeModal')">✦</button>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="view active" id="view-dashboard">
+  <div class="ring-wrap">
+    <svg width="200" height="200" viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="86" fill="none" stroke="rgba(250,246,236,0.07)" stroke-width="14"/>
+      <circle id="ringArc" cx="100" cy="100" r="86" fill="none" stroke="url(#rg)" stroke-width="14" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="540" stroke-dashoffset="540"/>
+      <defs><linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#E8703A"/><stop offset="100%" stop-color="#D9A441"/></linearGradient></defs>
+      <text x="100" y="93" text-anchor="middle" class="kcal-big" id="ringKcal">—</text>
+      <text x="100" y="113" text-anchor="middle" class="kcal-lbl">kcal left</text>
+    </svg>
+    <div class="ring-caption" id="ringCaption">Set up your profile to get your daily target.</div>
+  </div>
+  <div class="macro-row">
+    <div class="macro-chip"><span class="dot" style="background:var(--gold)"></span>Protein<span class="mv" id="mv-p">0g</span><span class="ml" id="mg-p">of 0g</span></div>
+    <div class="macro-chip"><span class="dot" style="background:var(--sage)"></span>Carbs<span class="mv" id="mv-c">0g</span><span class="ml" id="mg-c">of 0g</span></div>
+    <div class="macro-chip"><span class="dot" style="background:var(--clay)"></span>Fat<span class="mv" id="mv-f">0g</span><span class="ml" id="mg-f">of 0g</span></div>
+  </div>
+  <div class="st">Today's meals</div>
+  <div class="card" id="logCard"><div class="empty">Nothing logged yet. Tap Log below.</div></div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="switchView('log')">＋ Log food</button>
+    <button class="btn btn-ghost" style="color:#FAF6EC;border:1px solid rgba(250,246,236,.35)" onclick="switchView('coach')">Daily insight</button>
+  </div>
+</div>
+
+<!-- LOG FOOD -->
+<div class="view" id="view-log">
+  <div class="st">Quick add</div>
+  <div class="qgrid" id="quickGrid"></div>
+  <div class="st" style="margin-top:22px;">Log manually</div>
+  <div class="card">
+    <label>Food name</label>
+    <input id="fName" placeholder="e.g. Grilled chicken & rice">
+    <div class="g2"><div><label>Calories</label><input id="fKcal" type="number" placeholder="kcal"></div><div><label>Protein (g)</label><input id="fProt" type="number"></div></div>
+    <div class="g2"><div><label>Carbs (g)</label><input id="fCarb" type="number"></div><div><label>Fat (g)</label><input id="fFat" type="number"></div></div>
+    <button class="btn btn-primary" onclick="addManualFood()">Add to log</button>
+  </div>
+</div>
+
+<!-- COACH -->
+<div class="view" id="view-coach">
+  <div class="ai-only"><div class="st">Your plan<span class="tag">AI</span></div>
+  <div class="lock-wrap">
+    <div class="coach-bubble" id="planCard">
+      <div id="planEmpty">
+        <div class="cav">📋</div>
+        <p class="sub" style="margin:0 0 12px;">Generate a full 7-day meal + workout plan built from your measurements, region, equipment, and goal. AI coaches you through each day.</p>
+        <button class="btn btn-primary" onclick="generatePlan()" id="genBtn">Generate my week</button>
+      </div>
+      <div id="planContent" style="display:none;">
+        <div class="streak-bar">
+          <div class="streak-num" id="streakNum">0</div>
+          <div><div style="font-weight:800;font-size:13px;">day streak</div><div class="streak-lbl" id="streakLbl">Complete today to start one</div></div>
+          <button class="btn btn-ghost btn-sm" style="margin-left:auto;" onclick="generatePlan()">↻ Regenerate</button>
+        </div>
+        <div id="adherenceBar" class="sub" style="margin-bottom:8px;"></div>
+        <div id="todayPlan"></div>
+        <button class="btn btn-ghost" style="margin-top:10px;" onclick="showWeekModal()">View full week</button>
+      </div>
+    </div>
+    <div class="lock-over" id="planLock">
+      <div class="badge-prem">Premium</div>
+      <div style="font-size:13px;max-width:240px;">AI-generated weekly plans, tracked daily.</div>
+      <button class="btn btn-gold btn-sm" onclick="openModal('upgradeModal')">Unlock Premium</button>
+    </div>
+  </div>
+
+  </div>
+  <div class="st">Daily insight</div>
+  <div class="coach-bubble"><div class="cav">🥗</div><div id="coachInsight" style="font-size:13px;line-height:1.55;">Save your profile and I'll coach you through today.</div></div>
+
+  <div class="ai-only"><div class="st" style="margin-top:22px;">Ask your coach<span class="tag">AI</span></div>
+  <div class="lock-wrap">
+    <div class="coach-bubble" id="coachCard">
+      <div id="chatThread" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;max-height:320px;overflow-y:auto;"></div>
+      <div class="qgrid" style="margin-top:0;margin-bottom:10px;">
+        <button class="qfood" onclick="askCoach('Plan today\'s meals based on my calorie target and what\'s available in my region.')"><div class="qn">Plan today's meals</div><div class="qk">Region-aware</div></button>
+        <button class="qfood" onclick="askCoach('Give me a workout for today suited to my body measurements, fitness level, and available equipment.')"><div class="qn">Today's workout</div><div class="qk">Body-type aware</div></button>
+        <button class="qfood" onclick="askCoach('Review what I\'ve eaten today and tell me what macros to hit in my next meal.')"><div class="qn">Next meal advice</div><div class="qk">Based on today's log</div></button>
+        <button class="qfood" onclick="askCoach('Suggest a healthy snack under 200 kcal I can realistically get where I live.')"><div class="qn">Snack suggestion</div><div class="qk">Under 200 kcal</div></button>
+      </div>
+      <input id="aiQ" placeholder="Ask anything about your diet or training…" style="margin-top:0;">
+      <button class="btn btn-primary" onclick="askCoach()" id="askBtn">Ask coach</button>
+    </div>
+    <div class="lock-over" id="coachLock">
+      <div class="badge-prem">Premium</div>
+      <div style="font-size:13px;max-width:240px;">Live AI coaching grounded in your actual measurements.</div>
+      <button class="btn btn-gold btn-sm" onclick="openModal('upgradeModal')">Unlock Premium</button>
+    </div>
+  </div>
+
+  </div>
+  <div class="st" style="margin-top:22px;">Reminders</div>
+  <div class="card">
+    <p class="sub">Get nudged at these times. Reminders only appear while Harvest is open.</p>
+    <div id="reminderList"></div>
+    <div class="g2"><div><label>Time</label><input id="remT" type="time"></div><div><label>Label</label><input id="remL" placeholder="e.g. Lunch"></div></div>
+    <button class="btn btn-ghost" onclick="addReminder()">＋ Add reminder</button>
+  </div>
+</div>
+
+<!-- PROFILE -->
+<div class="view" id="view-profile">
+  <div class="st">Body stats</div>
+  <div class="card">
+    <div class="g2">
+      <div><label>Sex</label><select id="pSex"><option value="female">Female</option><option value="male">Male</option></select></div>
+      <div><label>Age</label><input id="pAge" type="number" placeholder="yrs"></div>
+    </div>
+    <div class="g2">
+      <div><label>Weight (kg)</label><input id="pWeight" type="number"></div>
+      <div><label>Height (cm)</label><input id="pHeight" type="number"></div>
+    </div>
+    <label>Activity level</label>
+    <select id="pAct">
+      <option value="1.2">Sedentary</option>
+      <option value="1.375">Light (1-3×/wk)</option>
+      <option value="1.55" selected>Moderate (3-5×/wk)</option>
+      <option value="1.725">Active (6-7×/wk)</option>
+      <option value="1.9">Athlete</option>
+    </select>
+    <label>Goal</label>
+    <select id="pGoal">
+      <option value="lose">Lose weight</option>
+      <option value="maintain">Maintain</option>
+      <option value="gain">Gain muscle</option>
+    </select>
+  </div>
+
+  <div class="st">Body measurements<span class="tag">optional</span></div>
+  <div class="card">
+    <p class="sub">Used for body-fat estimation (U.S. Navy method).</p>
+    <div class="g2">
+      <div><label>Waist (cm, at navel)</label><input id="mWaist" type="number"></div>
+      <div><label>Neck (cm)</label><input id="mNeck" type="number"></div>
+    </div>
+    <div class="g2">
+      <div><label>Hip (cm — women)</label><input id="mHip" type="number"></div>
+      <div><label>Chest (cm, optional)</label><input id="mChest" type="number"></div>
+    </div>
+    <div id="bfResult" style="font-size:12px;color:var(--ink-soft);margin-top:2px;"></div>
+  </div>
+
+  <button class="btn btn-primary no-ai" style="margin-top:16px" onclick="saveProfile()">Save profile & recalculate</button>
+  <div class="ai-only"><div class="st">Region & local diet<span class="tag">for AI plan</span></div>
+  <div class="card">
+    <label>Country / city</label>
+    <input id="pRegion" placeholder="e.g. Lahore, Pakistan">
+    <label>Affordable local foods</label>
+    <input id="pFoods" placeholder="e.g. lentils, roti, chicken, seasonal veg">
+    <label>Avoid (allergies / restrictions)</label>
+    <input id="pAvoid" placeholder="e.g. no pork, vegetarian, lactose intolerant">
+  </div>
+
+  <div class="st">Fitness profile<span class="tag">for AI plan</span></div>
+  <div class="card">
+    <label>Body type</label>
+    <select id="pBody"><option value="not sure">Not sure</option><option value="lean / ectomorph">Lean / hard gainer</option><option value="athletic / mesomorph">Athletic / mesomorph</option><option value="stocky / endomorph">Stockier / endomorph</option></select>
+    <label>Fitness level</label>
+    <select id="pFit"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select>
+    <label>Equipment access</label>
+    <select id="pEquip"><option value="none — bodyweight only">Bodyweight only</option><option value="home basics (dumbbells/bands)">Home basics</option><option value="full gym">Full gym</option></select>
+    <label>Injuries / limitations</label>
+    <input id="pInj" placeholder="e.g. left knee, lower back — or leave blank">
+    <button class="btn btn-primary" onclick="saveProfile()">Save profile & recalculate</button>
+  </div>
+
+  <div class="st">Subscription</div>
+  <div class="card" id="subCard">
+    <!-- rendered by renderSubCard() -->
+  </div></div>
+  <p class="sub" style="margin-top:18px;color:rgba(250,246,236,.7)">Your data is saved only in this browser. Clearing browser data erases it. Estimates are general information, not medical advice.</p>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bnav">
+  <button class="navbtn active" data-v="dashboard" onclick="switchView('dashboard')"><span class="ic">◎</span>Today</button>
+  <button class="navbtn" data-v="log" onclick="switchView('log')"><span class="ic">＋</span>Log</button>
+  <button class="navbtn" data-v="coach" onclick="switchView('coach')"><span class="ic">🥗</span>Coach</button>
+  <button class="navbtn" data-v="profile" onclick="switchView('profile')"><span class="ic">☰</span>Profile</button>
+</div>
+
+<!-- UPGRADE MODAL -->
+<div class="modal-back" id="upgradeModal">
+  <div class="modal">
+    <button class="cx" onclick="closeModal('upgradeModal')">✕</button>
+    <h2 class="serif" style="margin:0 0 4px;">Harvest Premium</h2>
+    <p class="sub">AI weekly plans, live coaching, adaptive targets.</p>
+    <div class="plan-card sel" onclick="selPlan(this,'monthly')" data-p="monthly">
+      <div><div style="font-weight:800;font-size:14px;">Monthly</div><div class="sub" style="margin:0;">Cancel anytime</div></div>
+      <div class="price">$9.99<span style="font-size:12px;font-weight:400;">/mo</span></div>
+    </div>
+    <div class="plan-card" onclick="selPlan(this,'annual')" data-p="annual">
+      <div><div style="font-weight:800;font-size:14px;">Annual <span style="color:var(--coral);">·save 33%</span></div><div class="sub" style="margin:0;">$6.66/mo billed yearly</div></div>
+      <div class="price">$79.99<span style="font-size:12px;font-weight:400;">/yr</span></div>
+    </div>
+    <button class="btn btn-primary" style="margin-top:16px;" onclick="activatePremium()">Start Premium</button>
+    <p class="sub" style="text-align:center;margin-top:8px;font-size:11px;">Demo paywall — wire Stripe or RevenueCat for real payments.</p>
+  </div>
+</div>
+
+<!-- WEEK MODAL -->
+<div class="modal-back" id="weekModal">
+  <div class="modal">
+    <button class="cx" onclick="closeModal('weekModal')">✕</button>
+    <h2 class="serif" style="margin:0 0 4px;">This week's plan</h2>
+    <div id="weekContent"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- LOG PANEL -->
+<div id="logPanel" style="display:none">
+  <div class="lp-head">
+    <h3>📊 Backend Logs</h3>
+    <div class="lp-btns">
+      <button class="lp-btn" onclick="clearLogs()">Clear</button>
+      <button class="lp-btn" onclick="toggleLogPanel()">Close ✕</button>
+    </div>
+  </div>
+  <div class="lp-entries" id="lpEntries"><div class="lp-empty">No activity yet — actions will log here in real time.</div></div>
+</div>
+
+</div><!-- #app -->
+<script>
+/* Saves on this device in the browser */
+if(!window.storage) window.storage={
+  async get(k){ const v=localStorage.getItem('harvest:'+k); return v===null?null:{value:v}; },
+  async set(k,v){ try{ localStorage.setItem('harvest:'+k,v); }catch(e){ showToast('Could not save on this device.'); throw e; } return {value:v}; }
+};
+/* ═══════════════════════════════════════════
+   LOGGER
+═══════════════════════════════════════════ */
+const LOG_TYPES = { req:'t-req',res:'t-res',err:'t-err',parse:'t-parse',store:'t-store',app:'t-app' };
+const LOG_LABELS = { req:'REQUEST',res:'RESPONSE',err:'ERROR',parse:'PARSE',store:'STORAGE',app:'APP' };
+let logEntries = [];
+let logUnread = 0;
+let logOpen = false;
+
+function addLog(type, label, detail){
+  const entry = { id: Date.now()+Math.random(), type, label, detail: detail ? JSON.stringify(detail,null,2) : null, time: new Date().toLocaleTimeString() };
+  logEntries.unshift(entry);
+  if(logEntries.length > 150) logEntries = logEntries.slice(0,150);
+  if(!logOpen) { logUnread++; document.getElementById('logBadge').style.display='flex'; document.getElementById('logBadge').textContent = logUnread > 99 ? '99+' : logUnread; }
+  if(logOpen) renderLogPanel();
+}
+
+function toggleLogPanel(){
+  logOpen = !logOpen;
+  document.getElementById('logPanel').classList.toggle('open', logOpen);
+  document.getElementById('logToggleBtn').style.background = logOpen ? 'rgba(232,112,58,0.2)' : '';
+  if(logOpen){ logUnread=0; document.getElementById('logBadge').style.display='none'; renderLogPanel(); }
+}
+
+function clearLogs(){ logEntries=[]; renderLogPanel(); addLog('app','Logs cleared',null); }
+
+function renderLogPanel(){
+  const el = document.getElementById('lpEntries');
+  if(!logEntries.length){ el.innerHTML='<div class="lp-empty">No activity yet.</div>'; return; }
+  el.innerHTML = logEntries.map(e=>`
+    <div class="lp-entry" onclick="this.classList.toggle('xp')">
+      <div class="lp-row">
+        <span class="lp-type ${LOG_TYPES[e.type]||'t-app'}">${LOG_LABELS[e.type]||e.type}</span>
+        <span class="lp-lbl">${escH(e.label)}</span>
+        <span class="lp-time">${e.time}</span>
+      </div>
+      ${e.detail ? `<div class="lp-detail">${escH(e.detail)}</div>` : ''}
+    </div>`).join('');
+}
+
+/* ═══════════════════════════════════════════
+   STORAGE (safe wrappers — no self-recursion)
+═══════════════════════════════════════════ */
+async function sGet(key){
+  try{
+    if(!window.storage) throw new Error('no storage');
+    const r = await window.storage.get(key);
+    addLog('store',`GET ${key}`,{ found: !!r, valueLen: r?.value?.length||0 });
+    return r;
+  }catch(e){ return null; }
+}
+async function sSet(key,val){
+  try{
+    if(!window.storage) throw new Error('no storage');
+    const r = await window.storage.set(key,val);
+    addLog('store',`SET ${key}`,{ len: val?.length||0 });
+    return r;
+  }catch(e){ addLog('store',`SET ${key} — no persistence (preview mode)`,null); return null; }
+}
+
+/* ═══════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════ */
+let profile=null, todayLog=[], reminders=[], isPremium=false;
+let aiHistory=[], weeklyPlan=null, completionLog={}, planLoading=false, aiLoading=false;
+let localCache={};
+const BACKEND_BASE = ""; // Set to your deployed server URL for production
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const QFOODS = [
+  {name:'Banana',kcal:105,p:1,c:27,f:0},{name:'Boiled egg',kcal:78,p:6,c:1,f:5},
+  {name:'Grilled chicken (150g)',kcal:248,p:46,c:0,f:5},{name:'Greek yogurt (200g)',kcal:146,p:20,c:9,f:4},
+  {name:'White rice (1 cup)',kcal:205,p:4,c:45,f:0},{name:'Almonds (30g)',kcal:174,p:6,c:6,f:15}
+];
+const dayKey = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayKey = () => dayKey(new Date());
+
+/* ═══════════════════════════════════════════
+   CALCULATIONS
+═══════════════════════════════════════════ */
+function calcTargets(p){
+  const bmr = p.sex==='male' ? 10*p.weight+6.25*p.height-5*p.age+5 : 10*p.weight+6.25*p.height-5*p.age-161;
+  let tdee = bmr * parseFloat(p.activity);
+  // no calorie cut for under-18s or people already underweight
+  const noCut = p.age<18 || p.weight/((p.height/100)**2)<18.5;
+  let target = tdee + (p.goal==='lose'?(noCut?0:-500):p.goal==='gain'?300:0);
+  target = Math.round(Math.max(target,1200));
+  return { target, protein:Math.round(target*.30/4), carbs:Math.round(target*.40/4), fat:Math.round(target*.30/9) };
+}
+function calcBF(p){
+  if(!p||!p.waist||!p.neck||!p.height) return null;
+  let bf;
+  if(p.sex==='male') bf = 495/(1.0324-0.19077*Math.log10(p.waist-p.neck)+0.15456*Math.log10(p.height))-450;
+  else if(p.hip) bf = 495/(1.29579-0.35004*Math.log10(p.waist+p.hip-p.neck)+0.22100*Math.log10(p.height))-450;
+  return (bf && bf>2 && bf<60) ? bf : null;
+}
+function buildCtx(){
+  if(!profile) return "No profile saved yet.";
+  const t = calcTargets(profile);
+  const consumed = todayLog.reduce((s,i)=>s+Number(i.kcal),0);
+  const bf = calcBF(profile);
+  return `User profile:
+- Sex: ${profile.sex}, Age: ${profile.age}, Weight: ${profile.weight}kg, Height: ${profile.height}cm
+- Body measurements: waist ${profile.waist||'n/a'}cm, neck ${profile.neck||'n/a'}cm, hip ${profile.hip||'n/a'}cm, chest ${profile.chest||'n/a'}cm${bf ? `\n- Estimated body fat: ${bf.toFixed(1)}% (Navy method)` : ''}
+- Goal: ${profile.goal}, Activity: ${profile.activity}
+- Daily target: ${t.target} kcal (Protein ${t.protein}g / Carbs ${t.carbs}g / Fat ${t.fat}g)
+- Logged today: ${consumed} kcal — ${todayLog.map(i=>i.name).join(', ')||'nothing yet'}
+- Region: ${profile.region||'not set'}
+- Local / affordable foods: ${profile.foods||'not set'}
+- Foods to avoid: ${profile.avoid||'none'}
+- Body type: ${profile.bodyType}, Fitness level: ${profile.fitness}
+- Equipment: ${profile.equip}
+- Injuries / limits: ${profile.injuries||'none'}`;
+}
+
+/* ═══════════════════════════════════════════
+   AI API WRAPPER — logs every step
+═══════════════════════════════════════════ */
+async function callAI(prompt, maxTokens=1000){
+  const t0 = Date.now();
+  const apiUrl = BACKEND_BASE ? BACKEND_BASE + '/api/coach' : 'https://api.anthropic.com/v1/messages';
+  const headers = {'Content-Type':'application/json'};
+  if(!BACKEND_BASE) { /* direct mode — no key in headers */ }
+  addLog('req','POST /v1/messages',{ model:'claude-sonnet-4-6', maxTokens, promptLen: prompt.length, preview: prompt.slice(0,200)+'…' });
+  
+  let res, data;
+  try {
+    res = await fetch(apiUrl,{
+      method:'POST',
+      headers,
+      body:JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:maxTokens, messages:[{role:'user',content:prompt}] })
+    });
+    data = await res.json();
+  } catch(netErr) {
+    throw netErr;
+  }
+  
+  const ms = Date.now()-t0;
+  
+  if(!res.ok){
+    addLog('err',`HTTP ${res.status} (${ms}ms)`,{ error: data?.error || data });
+    throw new Error(data?.error?.message || `HTTP ${res.status}`);
+  }
+  
+  const text = (data.content||[]).map(b=>b.text||'').join('').trim();
+  addLog('res',`200 OK · ${ms}ms · ${text.length} chars`,{ usage:data.usage, preview: text.slice(0,400)+(text.length>400?'…':'') });
+  return text;
+}
+
+/* ═══════════════════════════════════════════
+   GENERATE WEEKLY PLAN
+═══════════════════════════════════════════ */
+async function generatePlan(){
+  if(!isPremium){ openModal('upgradeModal'); return; }
+  if(!profile){ showToast('Save your profile first.'); switchView('profile'); return; }
+  if(planLoading) return;
+  planLoading=true;
+  const btn=document.getElementById('genBtn');
+  if(btn){ btn.textContent='Generating…'; btn.disabled=true; }
+  showToast('AI is building your week…');
+
+  const t = calcTargets(profile);
+  const prompt = `You are a dietary and fitness coach. Generate a 7-day personalised diet and workout plan (Monday through Sunday) for the user below. Ground everything in their actual body measurements, estimated body composition, region, locally available food, equipment, and fitness level.
+
+${buildCtx()}
+
+Rules:
+- Each day's meals must total approximately ${t.target} kcal
+- Workouts must match equipment (${profile.equip}) and respect injuries
+- Respect any foods to avoid
+- Use food available in their region (${profile.region||'not specified'})
+
+Respond with ONLY valid JSON, no code fences, no other text:
+{"days":[{"day":"Monday","meals":[{"name":"...","kcal":0,"p":0,"c":0,"f":0}],"workout":{"focus":"...","exercises":[{"name":"...","sets":0,"reps":"...","notes":"..."}]}}]}
+
+Include 3-4 meals per day and 4-6 exercises per workout day. Rest days: "focus":"Rest / light walk", "exercises":[].`;
+
+  try{
+    const raw = await callAI(prompt, 4000);
+    addLog('parse','Parsing plan JSON',{ rawLen:raw.length, preview:raw.slice(0,300) });
+    
+    let parsed;
+    try{ parsed = JSON.parse(raw); }
+    catch(e1){
+      const m = raw.match(/\{[\s\S]*\}/);
+      if(!m) throw new Error('No JSON found in response');
+      parsed = JSON.parse(m[0]);
+    }
+    
+    if(!parsed?.days?.length) throw new Error('No days in response');
+    
+    let id=0;
+    parsed.days.forEach((d,i)=>{
+      d.day = d.day || DAYS[i] || `Day ${i+1}`;
+      d.meals = (d.meals||[]).map(m=>({...m, id:'m'+(id++), kcal:+m.kcal||0, p:+m.p||0, c:+m.c||0, f:+m.f||0}));
+      d.workout = d.workout||{focus:'Rest',exercises:[]};
+      d.workout.exercises = (d.workout.exercises||[]).map(e=>({...e, id:'e'+(id++), sets:+e.sets||3, reps:String(e.reps||'10')}));
+    });
+    
+    addLog('parse','Plan parsed OK',{ days:parsed.days.length, totalMeals:parsed.days.reduce((s,d)=>s+d.meals.length,0) });
+    weeklyPlan = { generatedAt:Date.now(), days:parsed.days };
+    await sSet('weeklyPlan', JSON.stringify(weeklyPlan));
+    planLoading=false; renderPlanSection(); renderAll();
+    showToast('✅ Plan ready — check off items as you complete them');
+  }catch(e){
+    planLoading=false;
+    addLog('err','generatePlan failed',{ message:e.message });
+    showToast(`❌ ${e.message}`);
+    if(btn){ btn.textContent='Generate my week'; btn.disabled=false; }
+    renderPlanSection();
+  }
+}
+
+/* ═══════════════════════════════════════════
+   PLAN RENDERING & CHECKLIST
+═══════════════════════════════════════════ */
+function todayDay(){ return weeklyPlan?.days.find(d=>d.day.toLowerCase()===DAYS[new Date().getDay()].toLowerCase())||null; }
+function getProgress(){ const k='pp:'+todayKey(); return JSON.parse(localCache[k]||'{}'); }
+async function toggleItem(id){
+  const k='pp:'+todayKey();
+  const p = getProgress(); p[id]=!p[id];
+  localCache[k]=JSON.stringify(p);
+  await sSet(k, JSON.stringify(p));
+  await updateStreak();
+  renderPlanSection();
+  addLog('app',`Toggled item ${id}`,{ checked:p[id] });
+}
+async function updateStreak(){
+  const d = todayDay(); if(!d) return;
+  const all = [...d.meals.map(m=>m.id), ...d.workout.exercises.map(e=>e.id)];
+  const p = getProgress();
+  completionLog[todayKey()] = all.length>0 && all.every(id=>p[id]);
+  await sSet('completionLog', JSON.stringify(completionLog));
+}
+function computeStreak(){
+  let s=0, d=new Date();
+  while(completionLog[dayKey(d)]){ s++; d.setDate(d.getDate()-1); }
+  return s;
+}
+function renderPlanSection(){
+  const lockEl = document.getElementById('planLock');
+  const card = document.getElementById('planCard');
+  if(!lockEl) return;
+  if(isPremium){ lockEl.style.display='none'; card.classList.remove('locked'); }
+  else{ lockEl.style.display='flex'; card.classList.add('locked'); return; }
+
+  const empty = document.getElementById('planEmpty');
+  const content = document.getElementById('planContent');
+  if(!weeklyPlan){ empty.style.display='block'; content.style.display='none'; return; }
+  empty.style.display='none'; content.style.display='block';
+
+  const streak = computeStreak();
+  document.getElementById('streakNum').textContent = streak;
+  document.getElementById('streakLbl').textContent = streak>0 ? `day${streak===1?'':'s'} — keep it up!` : 'Complete today to start a streak';
+
+  const d = todayDay();
+  const todayEl = document.getElementById('todayPlan');
+  const bar = document.getElementById('adherenceBar');
+  if(!d){ todayEl.innerHTML='<div class="empty">No entry for today.</div>'; bar.textContent=''; return; }
+
+  const p = getProgress();
+  const allItems = [...d.meals.map(m=>m.id),...d.workout.exercises.map(e=>e.id)];
+  const done = allItems.filter(id=>p[id]).length;
+  bar.textContent = allItems.length ? `${done} of ${allItems.length} items done today` : '';
+
+  let h = `<div class="plan-section-lbl">Meals — ${d.day}</div>`;
+  h += d.meals.map(m=>`
+    <label class="check-item ${p[m.id]?'done':''}">
+      <input type="checkbox" ${p[m.id]?'checked':''} onchange="toggleItem('${m.id}')">
+      <span><span class="ci-name">${escH(m.name)}</span><br><span class="ci-meta">${m.kcal} kcal · P${m.p}g C${m.c}g F${m.f}g</span></span>
+    </label>`).join('');
+
+  if(d.workout.exercises.length){
+    h += `<div class="plan-section-lbl" style="margin-top:12px;">Workout — ${escH(d.workout.focus)}</div>`;
+    h += d.workout.exercises.map(e=>`
+      <label class="check-item ${p[e.id]?'done':''}">
+        <input type="checkbox" ${p[e.id]?'checked':''} onchange="toggleItem('${e.id}')">
+        <span><span class="ci-name">${escH(e.name)}</span><br><span class="ci-meta">${e.sets}×${escH(e.reps)}${e.notes?' · '+escH(e.notes):''}</span></span>
+      </label>`).join('');
+  } else {
+    h += `<div style="margin-top:12px;padding:10px;border-radius:11px;background:rgba(35,48,31,0.05);font-size:13px;color:var(--ink-soft);">${escH(d.workout.focus)}</div>`;
+  }
+  todayEl.innerHTML = h;
+}
+function showWeekModal(){
+  const el = document.getElementById('weekContent');
+  if(!weeklyPlan){ el.innerHTML='<p class="sub">No plan yet.</p>'; }
+  else el.innerHTML = weeklyPlan.days.map(d=>`
+    <div style="margin-top:16px;padding-bottom:14px;border-bottom:1px solid rgba(35,48,31,0.08);">
+      <div style="font-weight:800;font-size:14px;">${escH(d.day)}</div>
+      <div class="sub" style="margin:2px 0 5px;">${d.meals.reduce((s,m)=>s+m.kcal,0)} kcal · ${escH(d.workout?.focus||'')}</div>
+      <div style="font-size:12px;line-height:1.6;color:var(--ink-soft);">${d.meals.map(m=>escH(m.name)).join(' · ')}</div>
+    </div>`).join('');
+  openModal('weekModal');
+}
+
+/* ═══════════════════════════════════════════
+   ASK COACH
+═══════════════════════════════════════════ */
+async function askCoach(preset){
+  if(!isPremium){ openModal('upgradeModal'); return; }
+  const input = document.getElementById('aiQ');
+  const q = preset || input.value.trim();
+  if(!q){ showToast('Type a question first.'); return; }
+  if(aiLoading) return;
+  input.value='';
+  aiHistory.push({role:'user',text:q});
+  aiLoading=true;
+  const btn=document.getElementById('askBtn');
+  if(btn){ btn.textContent='Thinking…'; btn.disabled=true; }
+  renderChat();
+  addLog('app','Coach question asked',{ question:q.slice(0,100) });
+
+  const prompt = `You are a warm, practical dietary and fitness coach in an app called Harvest. Ground all advice in the user's actual body measurements, body composition, region, local food, and equipment below. Be concise (under 180 words), specific, and encouraging. Never diagnose medical conditions.
+
+${buildCtx()}
+
+Question: ${q}`;
+
+  try{
+    const text = await callAI(prompt, 1000);
+    aiHistory.push({role:'assistant',text});
+    addLog('app','Coach replied',{ replyLen:text.length });
+  }catch(e){
+    aiHistory.push({role:'assistant',text:`❌ Error: ${e.message}`});
+    addLog('err','askCoach failed',{ message:e.message });
+  }
+  aiLoading=false;
+  if(btn){ btn.textContent='Ask coach'; btn.disabled=false; }
+  await sSet('aiHistory', JSON.stringify(aiHistory.slice(-30)));
+  renderChat();
+}
+function renderChat(){
+  const el=document.getElementById('chatThread'); if(!el) return;
+  if(!aiHistory.length){ el.innerHTML=''; return; }
+  el.innerHTML = aiHistory.slice(-10).map(m=>`
+    <div class="chat-msg ${m.role==='user'?'chat-user':'chat-ai'}">
+      <b>${m.role==='user'?'You':'Coach'}</b>${escH(m.text).replace(/\n/g,'<br>')}
+    </div>`).join('');
+  if(aiLoading) el.innerHTML += `<div class="chat-msg chat-ai"><b>Coach</b><span style="opacity:.5;">Thinking…</span></div>`;
+  el.scrollTop = el.scrollHeight;
+}
+
+/* ═══════════════════════════════════════════
+   RENDERING
+═══════════════════════════════════════════ */
+function renderAll(){
+  if(BACKEND_BASE){ isPremium = (subscriptionStatus==='premium'); }
+  document.getElementById('dateLabel').textContent = new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
+  if(!profile){ document.getElementById('ringKcal').textContent='—'; document.getElementById('ringCaption').innerHTML='Go to <b>Profile</b> to set your details.'; renderLogList(); renderCoachInsight(null,0,0); renderPlanSection(); return; }
+  const t = calcTargets(profile);
+  const consumed = todayLog.reduce((s,i)=>s+Number(i.kcal),0);
+  const rem = Math.max(t.target-consumed,0);
+  const pct = Math.min(consumed/t.target,1);
+  document.getElementById('ringArc').setAttribute('stroke-dashoffset',540-(540*pct));
+  document.getElementById('ringKcal').textContent = rem.toLocaleString();
+  let cap;
+  if(consumed===0) cap=`Your target today is <b>${t.target.toLocaleString()} kcal</b>. Log your first meal.`;
+  else if(consumed<t.target) cap=`<b>${consumed.toLocaleString()} kcal</b> logged of ${t.target.toLocaleString()} target.`;
+  else cap=`Target reached! ${t.target.toLocaleString()} kcal done for today.`;
+  document.getElementById('ringCaption').innerHTML=cap;
+  const prot=todayLog.reduce((s,i)=>s+Number(i.p||0),0);
+  const carb=todayLog.reduce((s,i)=>s+Number(i.c||0),0);
+  const fat=todayLog.reduce((s,i)=>s+Number(i.f||0),0);
+  document.getElementById('mv-p').textContent=prot+'g'; document.getElementById('mg-p').textContent='of '+t.protein+'g';
+  document.getElementById('mv-c').textContent=carb+'g'; document.getElementById('mg-c').textContent='of '+t.carbs+'g';
+  document.getElementById('mv-f').textContent=fat+'g'; document.getElementById('mg-f').textContent='of '+t.fat+'g';
+  renderLogList(); renderCoachInsight(t,consumed,rem); renderPlanSection(); renderSubCard();
+  const lockEls=[['planLock','planCard'],['coachLock','coachCard']];
+  lockEls.forEach(([lockId,cardId])=>{ const l=document.getElementById(lockId),c=document.getElementById(cardId); if(l&&c){ if(isPremium){l.style.display='none';c.classList.remove('locked');}else{l.style.display='flex';c.classList.add('locked');} } });
+}
+function renderLogList(){
+  const el=document.getElementById('logCard');
+  if(!todayLog.length){ el.innerHTML='<div class="empty">Nothing logged yet. Tap Log below.</div>'; return; }
+  el.innerHTML=todayLog.map((item,i)=>`
+    <div class="log-item">
+      <div><div class="n">${escH(item.name)}</div><div class="m">P ${item.p||0}g · C ${item.c||0}g · F ${item.f||0}g</div></div>
+      <div style="display:flex;align-items:center;"><span class="k">${item.kcal} kcal</span><button onclick="removeFood(${i})">✕</button></div>
+    </div>`).join('');
+}
+function renderCoachInsight(t,consumed,rem){
+  const el=document.getElementById('coachInsight'); if(!el) return;
+  if(!profile){ el.textContent="Save your profile and I'll coach you through today."; return; }
+  const h=new Date().getHours();
+  let msg;
+  if(consumed===0&&h>=10) msg=`Nothing logged yet — starting with breakfast or a morning snack is the easiest habit to build.`;
+  else if(rem<150&&rem>=0) msg=`Nearly at your ${t.target.toLocaleString()} kcal target. ${rem} kcal left — a small protein snack fits if you're still hungry.`;
+  else if(consumed>t.target) msg=`${(consumed-t.target).toLocaleString()} kcal over today. It balances out — just be mindful tomorrow, no need to compensate with extra exercise.`;
+  else msg=`${rem.toLocaleString()} kcal left to distribute across your remaining meals. ${h<13?'Front-load the day if you can — it helps with consistency.':'Evening logging reminder: log now so your total stays accurate.'}`;
+  el.textContent=msg;
+}
+function renderSubCard(){
+  const el=document.getElementById('subCard'); if(!el) return;
+  el.innerHTML = isPremium
+    ? `<div style="display:flex;align-items:center;justify-content:space-between;"><div><h3 style="margin:0;">Premium</h3><p class="sub" style="margin:2px 0 0;">AI coaching active</p></div><button class="btn btn-ghost btn-sm" onclick="cancelPremium()">Manage</button></div>`
+    : `<div style="display:flex;align-items:center;justify-content:space-between;"><div><h3 style="margin:0;">Free plan</h3><p class="sub" style="margin:2px 0 0;">Core tracking only</p></div><button class="btn btn-gold btn-sm" onclick="openModal('upgradeModal')">Upgrade</button></div>`;
+}
+function renderProfile(){
+  if(!profile) return;
+  document.getElementById('pSex').value=profile.sex;
+  document.getElementById('pAge').value=profile.age;
+  document.getElementById('pWeight').value=profile.weight;
+  document.getElementById('pHeight').value=profile.height;
+  document.getElementById('pAct').value=profile.activity;
+  document.getElementById('pGoal').value=profile.goal;
+  document.getElementById('mWaist').value=profile.waist||'';
+  document.getElementById('mNeck').value=profile.neck||'';
+  document.getElementById('mHip').value=profile.hip||'';
+  document.getElementById('mChest').value=profile.chest||'';
+  document.getElementById('pRegion').value=profile.region||'';
+  document.getElementById('pFoods').value=profile.foods||'';
+  document.getElementById('pAvoid').value=profile.avoid||'';
+  document.getElementById('pBody').value=profile.bodyType||'not sure';
+  document.getElementById('pFit').value=profile.fitness||'beginner';
+  document.getElementById('pEquip').value=profile.equip||'none — bodyweight only';
+  document.getElementById('pInj').value=profile.injuries||'';
+  renderBF();
+}
+function renderBF(){
+  const el=document.getElementById('bfResult'); if(!el||!profile) return;
+  const bf=calcBF(profile);
+  el.textContent = bf ? `Estimated body fat: ${bf.toFixed(1)}% (U.S. Navy tape-measure method — estimate only)` : (profile.sex!=='male'&&!profile.hip?'Add a hip measurement to estimate body fat %':'');
+}
+function renderReminders(){
+  const el=document.getElementById('reminderList'); if(!el) return;
+  if(!reminders.length){ el.innerHTML='<div class="empty" style="padding:12px 4px;">No reminders set.</div>'; return; }
+  el.innerHTML=reminders.map((r,i)=>`<div class="log-item"><div><div class="n">${escH(r.label)}</div><div class="m">${r.time}</div></div><button onclick="removeReminder(${i})">✕</button></div>`).join('');
+}
+function renderQuickFoods(){
+  document.getElementById('quickGrid').innerHTML=QFOODS.map((f,i)=>`
+    <button class="qfood" onclick="addQuick(${i})"><div class="qn">${f.name}</div><div class="qk">${f.kcal} kcal</div></button>`).join('');
+}
+
+/* ═══════════════════════════════════════════
+   ACTIONS
+═══════════════════════════════════════════ */
+function switchView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.v===name));
+  addLog('app',`Switched to ${name} view`,null);
+}
+async function saveProfile(){
+  const need=[['pAge',13,110,'age'],['pWeight',25,400,'weight in kg'],['pHeight',100,250,'height in cm']];
+  for(const [id,lo,hi,n] of need){ const v=+document.getElementById(id).value; if(!(v>=lo&&v<=hi)){ showToast(`Check your ${n}.`); document.getElementById(id).focus(); return; } }
+  profile={
+    sex:document.getElementById('pSex').value,
+    age:+document.getElementById('pAge').value,
+    weight:+document.getElementById('pWeight').value,
+    height:+document.getElementById('pHeight').value,
+    activity:document.getElementById('pAct').value,
+    goal:document.getElementById('pGoal').value,
+    waist:+document.getElementById('mWaist').value||0,
+    neck:+document.getElementById('mNeck').value||0,
+    hip:+document.getElementById('mHip').value||0,
+    chest:+document.getElementById('mChest').value||0,
+    region:document.getElementById('pRegion').value.trim(),
+    foods:document.getElementById('pFoods').value.trim(),
+    avoid:document.getElementById('pAvoid').value.trim(),
+    bodyType:document.getElementById('pBody').value,
+    fitness:document.getElementById('pFit').value,
+    equip:document.getElementById('pEquip').value,
+    injuries:document.getElementById('pInj').value.trim()
+  };
+  await sSet('profile',JSON.stringify(profile));
+  const noCut = profile.goal==='lose' && (profile.age<18 || profile.weight/((profile.height/100)**2)<18.5);
+  addLog('app','Profile saved',{ sex:profile.sex, weight:profile.weight, height:profile.height, goal:profile.goal });
+  renderBF(); renderAll();
+  showToast(noCut?'Target set to maintenance. Please ask a doctor before trying to lose weight.':'Profile saved. Targets recalculated.');
+  switchView('dashboard');
+}
+async function addQuick(i){
+  const f=QFOODS[i];
+  todayLog.push({name:f.name,kcal:f.kcal,p:f.p,c:f.c,f:f.f});
+  await sSet('log:'+todayKey(),JSON.stringify(todayLog));
+  addLog('app',`Quick-added: ${f.name}`,{kcal:f.kcal});
+  renderAll(); showToast(`${f.name} added — ${f.kcal} kcal`);
+}
+async function addManualFood(){
+  const name=document.getElementById('fName').value.trim();
+  const kcal=+document.getElementById('fKcal').value;
+  if(!name||!(kcal>0)){ showToast('Name and calories are required.'); return; }
+  const entry={name,kcal,p:+document.getElementById('fProt').value||0,c:+document.getElementById('fCarb').value||0,f:+document.getElementById('fFat').value||0};
+  todayLog.push(entry);
+  await sSet('log:'+todayKey(),JSON.stringify(todayLog));
+  addLog('app',`Manual food added: ${name}`,{kcal});
+  ['fName','fKcal','fProt','fCarb','fFat'].forEach(id=>document.getElementById(id).value='');
+  renderAll(); showToast('Added to today\'s log.'); switchView('dashboard');
+}
+async function removeFood(i){
+  const removed=todayLog.splice(i,1)[0];
+  await sSet('log:'+todayKey(),JSON.stringify(todayLog));
+  addLog('app',`Removed: ${removed?.name}`,null);
+  renderAll();
+}
+async function addReminder(){
+  const t=document.getElementById('remT').value, l=document.getElementById('remL').value.trim()||'Meal reminder';
+  if(!t){ showToast('Pick a time.'); return; }
+  reminders.push({time:t,label:l,firedDate:null});
+  await sSet('reminders',JSON.stringify(reminders));
+  addLog('app',`Reminder added: ${l} at ${t}`,null);
+  document.getElementById('remT').value=''; document.getElementById('remL').value='';
+  renderReminders();
+  if('Notification' in window && Notification.permission==='default') Notification.requestPermission();
+}
+async function removeReminder(i){
+  reminders.splice(i,1); await sSet('reminders',JSON.stringify(reminders)); renderReminders();
+}
+function scheduleReminders(){
+  setInterval(async ()=>{
+    const now=new Date(), hhmm=now.toTimeString().slice(0,5), today=todayKey();
+    for(const r of reminders){
+      if(r.time===hhmm && r.firedDate!==today){
+        r.firedDate=today; await sSet('reminders',JSON.stringify(reminders));
+        showToast(`⏰ ${r.label}`);
+        addLog('app',`Reminder fired: ${r.label}`,{time:hhmm});
+        if(window.Notification?.permission==='granted') new Notification('Harvest',{body:r.label});
+      }
+    }
+  },20000);
+}
+let _selPlanVal='monthly';
+function selPlan(el,val){
+  _selPlanVal=val;
+  document.querySelectorAll('.plan-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+}
+let subscriptionStatus='free';
+async function activatePremium(){
+  isPremium=true; subscriptionStatus='premium';
+  await sSet('premium',JSON.stringify(true));
+  addLog('app','Premium activated (demo)',{plan:_selPlanVal});
+  closeModal('upgradeModal'); renderAll();
+  showToast(`✅ Premium activated — AI coaching unlocked!`);
+}
+async function cancelPremium(){
+  isPremium=false; subscriptionStatus='free';
+  await sSet('premium',JSON.stringify(false));
+  addLog('app','Premium cancelled',null);
+  renderAll(); showToast('Back on the free plan.');
+}
+function openModal(id){ document.getElementById(id).classList.add('open'); addLog('app',`Modal opened: ${id}`,null); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+let _toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(_toastTimer); _toastTimer=setTimeout(()=>t.classList.remove('show'),3400);
+}
+function escH(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+async function loadAll(){
+  document.body.classList.toggle('has-ai',!!BACKEND_BASE);
+  addLog('app','App initialising',{ timestamp: new Date().toISOString() });
+  try{ const r=await sGet('profile'); profile=r?JSON.parse(r.value):null; }catch(e){profile=null;}
+  try{ const r=await sGet('premium'); isPremium=BACKEND_BASE&&r?JSON.parse(r.value):false; subscriptionStatus=isPremium?'premium':'free'; }catch(e){isPremium=false;}
+  try{ const r=await sGet('reminders'); reminders=r?JSON.parse(r.value):[]; }catch(e){reminders=[];}
+  try{ const r=await sGet('log:'+todayKey()); todayLog=r?JSON.parse(r.value):[]; }catch(e){todayLog=[];}
+  try{ const r=await sGet('weeklyPlan'); weeklyPlan=r?JSON.parse(r.value):null; }catch(e){weeklyPlan=null;}
+  try{ const r=await sGet('completionLog'); completionLog=r?JSON.parse(r.value):{};  }catch(e){completionLog={};}
+  try{ const r=await sGet('aiHistory'); aiHistory=r?JSON.parse(r.value):[]; }catch(e){aiHistory=[];}
+  try{ const pk='pp:'+todayKey(); const r=await sGet(pk); if(r) localCache[pk]=r.value; }catch(e){}
+  addLog('app','State loaded',{ hasProfile:!!profile, isPremium, todayItems:todayLog.length, hasWeekPlan:!!weeklyPlan });
+  renderProfile(); renderReminders(); renderQuickFoods(); renderChat(); renderAll();
+  scheduleReminders();
+}
+
+loadAll();
+let _day=todayKey();
+async function newDay(){ if(todayKey()===_day) return; _day=todayKey(); const r=await sGet('log:'+_day); todayLog=r?JSON.parse(r.value):[]; renderAll(); }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) newDay(); }); setInterval(newDay,60000);
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
